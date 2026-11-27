@@ -2,9 +2,21 @@
 
 **Idiomes:** [English](README.md) | Català
 
-Implementació en TkGate d'un processador MIPS monocicle de 32 bits desenvolupada per a la pràctica 2 de l'assignatura **Estructura de Computadors** (URV, curs 2025/2026).
+Implementació independent en TkGate d'un processador MIPS monocicle de 32 bits desenvolupada per a la pràctica 2 de l'assignatura **Estructura de Computadors** (URV, curs 2025/2026).
 
-El processador executa totes les instruccions en un sol cicle de rellotge (`CPI = 1`) i inclou les tres fases de la pràctica: ISA bàsic, instruccions ampliades i entrada/sortida mitjançant terminal TTY.
+El projecte mostra el disseny del camí de dades i de la unitat de control, la descodificació microprogramada, les instruccions personalitzades, l'E/S mapejada en memòria i la sincronització a nivell lògic. El processador executa una instrucció per cicle i inclou un repertori bàsic, les instruccions `xorni` i `paddm`, i comunicació mitjançant terminal TTY.
+
+## Aspectes tècnics destacats
+
+- Camí de dades de 32 bits amb 32 registres i memòries separades per a instruccions i dades
+- Unitats de control i de control de l'ALU implementades mitjançant microprogramació
+- Repertori MIPS bàsic i instruccions ampliades `xorni` i `paddm`
+- Entrada i sortida TTY mapejades en memòria amb detecció RTS
+- Sumador carry-select jeràrquic i ALU modular
+- Disseny monocicle amb un camí lògic de retard dedicat per sincronitzar la memòria
+- Programes `.mem` i scripts `.gss` dedicats a instruccions, operacions, I/O i recorregut de llistes
+
+**Fitxers principals:** [CPU.v](CPU.v), [ALU.v](ALU.v), [Adder.v](Adder.v), [GenRetard.v](GenRetard.v)
 
 ## Contingut
 
@@ -21,8 +33,19 @@ El processador executa totes les instruccions en un sol cicle de rellotge (`CPI 
 
 El disseny està organitzat en dues unitats:
 
-- **Unitat de procés:** comptador de programa, memòria d'instruccions, banc de 32 registres de 32 bits, unitat aritmètico-lògica, memòria de dades i lògica de salts.
+- **Unitat de procés:** comptador de programa, memòria d'instruccions, banc de 32 registres de 32 bits, unitat aritmeticològica, memòria de dades i lògica de salts.
 - **Unitat de control:** implementada de manera microprogramada mitjançant les memòries `inst.mem` i `funct.mem`. Genera les senyals `RegDst`, `Branch`, `Jump`, `MemRead`, `MemToReg`, `ALUCtrl`, `ALUOp`, `MemWrite`, `ALUSrc` i `RegWrite`.
+
+```text
+Memòria d'instruccions -> Captura -> Instrucció / Operació
+                                      |
+                                      v
+                               Control microprogramat
+                                      |
+Camí de dades: PC -> Registres <-> ALU <-> Memòria de dades
+                         |            |
+                         +---- Lògica de salts i PC
+```
 
 La memòria d'instruccions i la memòria de dades són independentment carregables i utilitzen paraules de 32 bits. Per tant, les adreces consecutives del PC s'incrementen d'1 en 1, en lloc de sumar 4.
 
@@ -104,7 +127,7 @@ La implementació incorpora els senyals necessaris del TTY de TkGate i conserva 
 | Fitxer | Descripció |
 |---|---|
 | `CPU.v` | Circuit principal del processador, unitat de procés i unitat de control |
-| `ALU.v` | Prototip i mòduls de suport de la unitat aritmètico-lògica |
+| `ALU.v` | Prototip i mòduls de suport de la unitat aritmeticològica |
 | `Adder.v` | Sumadors i mòduls aritmètics personalitzats |
 | `GenRetard.v` | Mòdul de retard utilitzat per al sincronisme del disseny |
 | `inst.mem` | Microprograma: camp d'operació de la unitat de control |
@@ -142,12 +165,23 @@ Els fitxers `.mem` contenen dades i instruccions en hexadecimal. Les direccions 
 4. Comprovar els valors del banc de registres i de la memòria de dades.
 5. Per a TTY, comprovar tant les lectures/escriptures com el senyal RTS.
 
+### Cobertura de verificació
+
+| Àrea | Programa de prova | Què verifica |
+|---|---|---|
+| ISA bàsic | `script.gss`, `script2.gss` | Operacions aritmètiques i lògiques, memòria, salts i multiplicació |
+| `xorni` | `script_xorni.gss` | Descodificació de l'opció personalitzada i operació XOR amb immediat |
+| `paddm` | `script_paddm.gss`, `script_paddm1.gss` | Acumulació condicional segons el signe i dades de memòria |
+| Eco i sortida TTY | `script_echo.gss`, `script_prova_tty.gss` | Lectura i escriptura de caràcters i gestió del senyal RTS |
+| Comportament TTY propi | `script_prova_tty_propia.gss` | Mostra d'un missatge i eco de caràcters |
+| Processament de llistes | `script_prova_sumatori_llista.gss` | Recórrer dades consecutives i calcular-ne la suma |
+
 ## Configuració i restriccions
 
 ### Requisits generals
 
 - La pràctica s'ha de realitzar amb l'aplicació **TkGate**.
-- El processador ha de ser **monocicle** i basat en l'arquitectura MIPS, amb un CPI teòric d'1.
+- El processador ha de ser **monocicle** i basat en l'arquitectura MIPS, executant una instrucció per cicle de rellotge.
 - Hi ha dues unitats diferenciades: la **unitat de procés** i la **unitat de control**.
 - La memòria d'instruccions i la memòria de dades s'implementen com a components separats.
 - Les instruccions i les adreces tenen una mida de 32 bits.

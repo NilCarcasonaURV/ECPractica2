@@ -2,9 +2,21 @@
 
 **Languages:** English | [Català](README.ca.md)
 
-A 32-bit single-cycle MIPS processor implemented in TkGate for the Computer Structure course at Universitat Rovira i Virgili (URV, 2025/2026). I completed the project independently.
+A 32-bit, single-cycle MIPS-style processor implemented independently in TkGate for the Computer Structure course at Universitat Rovira i Virgili (URV, 2025/2026).
 
-The processor executes instructions in one clock cycle (`CPI = 1`) and covers the base ISA, custom instructions, and TTY input/output.
+The project demonstrates datapath and control design, microprogrammed instruction decoding, custom instruction extensions, memory-mapped I/O, and logic-level synchronization. It executes an instruction in one clock cycle and supports a base ISA, the custom `xorni` and `paddm` instructions, and TTY input/output.
+
+## Technical Highlights
+
+- 32-bit datapath with a 32-entry register file and separate instruction and data memories
+- Microprogrammed control unit driven by `inst.mem` and `funct.mem`
+- Base MIPS operations plus custom `xorni` and `paddm` instructions
+- Memory-mapped TTY communication with RTS input detection
+- Hierarchical 32-bit carry-select adder and modular ALU implementation
+- Single-clock design with an additional logic-delay path for memory synchronization
+- Dedicated `.mem` programs and `.gss` scripts for ISA, arithmetic, I/O, and list-processing tests
+
+**Relevant files:** [CPU.v](CPU.v), [ALU.v](ALU.v), [Adder.v](Adder.v), [GenRetard.v](GenRetard.v)
 
 ## Contents
 
@@ -23,6 +35,17 @@ The design has two main units:
 
 - **Datapath:** program counter, instruction memory, 32-entry 32-bit register file, arithmetic logic unit, data memory, and branch logic.
 - **Control unit:** microprogrammed using `inst.mem` and `funct.mem`. It generates signals including `RegDst`, `Branch`, `Jump`, `MemRead`, `MemToReg`, `ALUCtrl`, `ALUOp`, `MemWrite`, `ALUSrc`, and `RegWrite`.
+
+```text
+Instruction Memory -> Fetch -> Instruction / Opcode
+                                  |
+                                  v
+                         Microprogram Control
+                                  |
+Datapath: PC -> Registers <-> ALU <-> Data Memory
+                    |          |
+                    +---- PC / Branch / Jump logic
+```
 
 The instruction and data memories are separate and can be loaded independently. Both use 32-bit words. Because the memory is word-addressed, the PC advances by 1 for the next instruction rather than by 4.
 
@@ -142,12 +165,23 @@ The `.mem` files contain instruction and data words in hexadecimal. Program addr
 4. Check register-file and data-memory values.
 5. For TTY tests, check both input/output and the RTS signal.
 
+### Verification Coverage
+
+| Area | Test program | What is exercised |
+|---|---|---|
+| Base ISA | `script.gss`, `script2.gss` | Arithmetic, logic, memory access, branches, jumps, and multiplication |
+| `xorni` | `script_xorni.gss` | Custom opcode decoding and immediate XOR operation |
+| `paddm` | `script_paddm.gss`, `script_paddm1.gss` | Conditional positive-value accumulation with memory data |
+| TTY echo/output | `script_echo.gss`, `script_prova_tty.gss` | Memory-mapped character input, output, and RTS handling |
+| Custom TTY behavior | `script_prova_tty_propia.gss` | TTY message output and character echo |
+| List processing | `script_prova_sumatori_llista.gss` | Sequential memory traversal and list summation |
+
 ## Configuration and Constraints
 
 ### General Requirements
 
 - The project is implemented in **TkGate**.
-- The processor is a **single-cycle MIPS-based design** with a theoretical CPI of 1.
+- The processor is a **single-cycle MIPS-based design**, executing one instruction per clock cycle.
 - It has separate datapath and control units.
 - Instruction and data memories are separate components.
 - Instructions and addresses are 32 bits wide.
